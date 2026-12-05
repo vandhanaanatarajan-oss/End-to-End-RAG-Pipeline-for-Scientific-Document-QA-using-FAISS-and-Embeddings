@@ -118,6 +118,16 @@ pip install -r requirements-dev.txt
 pytest
 ```
 
+## Retrieval evaluation (work in progress)
+
+A page-level gold set for measuring Recall@K and MRR lives in `evaluation/gold/`.
+All labels are currently **drafts awaiting human review**; see
+`evaluation/gold/README.md`. Check the dataset with:
+
+```bash
+python -m evaluation.gold validate
+```
+
 ## Run the CLI version
 
 ```bash
