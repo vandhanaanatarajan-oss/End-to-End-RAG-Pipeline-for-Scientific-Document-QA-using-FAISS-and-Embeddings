@@ -23,11 +23,13 @@ It is designed around the topics covered in the notes, including:
 ```text
  diffusion_notes_rag_project/
  ├── app/
+ │   ├── __init__.py
  │   ├── api.py
  │   ├── config.py
  │   ├── ingest.py
  │   ├── query.py
  │   ├── rag.py
+ │   ├── retrieval.py
  │   └── utils.py
  ├── data/
  │   └── notes/
@@ -97,7 +99,7 @@ The API key is optional. Without it, the project still performs retrieval.
 From the project root:
 
 ```bash
-python app/ingest.py
+python -m app.ingest
 ```
 
 Expected output:
@@ -108,10 +110,17 @@ Saved index to storage/faiss_index.bin
 Saved metadata to storage/metadata.pkl
 ```
 
+## Run the tests
+
+```bash
+pip install -r requirements-dev.txt
+pytest
+```
+
 ## Run the CLI version
 
 ```bash
-python app/query.py
+python -m app.query
 ```
 
 Suggested questions:

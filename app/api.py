@@ -1,9 +1,9 @@
 from __future__ import annotations
 
 from fastapi import FastAPI
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
-from rag import DiffusionNotesRAG
+from app.rag import DiffusionNotesRAG
 
 app = FastAPI(title="Diffusion Notes RAG API")
 rag = DiffusionNotesRAG()
@@ -11,7 +11,7 @@ rag = DiffusionNotesRAG()
 
 class QuestionRequest(BaseModel):
     question: str
-    top_k: int = 5
+    top_k: int = Field(default=5, ge=1, le=50)
 
 
 @app.get("/")
