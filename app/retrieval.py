@@ -9,6 +9,11 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Dict, List, Sequence
 
+# Upper bound on how many chunks a single query may request. Enforced in
+# retrieve_chunks(), in the API request schema and when reading the TOP_K
+# environment variable, so an oversized request fails fast with a clear error.
+MAX_TOP_K = 50
+
 
 @dataclass
 class RetrievalResult:
@@ -34,12 +39,12 @@ def retrieve_chunks(
     skipped.
 
     Raises:
-        ValueError: if ``top_k`` is not positive, or if the index returns a
+        ValueError: if ``top_k`` is outside ``1..MAX_TOP_K``, or if the index returns a
             position with no matching metadata entry (index/metadata drift,
             e.g. one was rebuilt without the other).
     """
-    if top_k < 1:
-        raise ValueError(f"top_k must be >= 1, got {top_k}")
+    if not 1 <= top_k <= MAX_TOP_K:
+        raise ValueError(f"top_k must be between 1 and {MAX_TOP_K}, got {top_k}")
 
     scores, indices = index.search(query_embedding, top_k)
     results: List[RetrievalResult] = []

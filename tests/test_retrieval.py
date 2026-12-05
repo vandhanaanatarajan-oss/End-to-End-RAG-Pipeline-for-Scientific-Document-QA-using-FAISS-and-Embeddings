@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from app.retrieval import RetrievalResult, retrieve_chunks
+from app.retrieval import MAX_TOP_K, RetrievalResult, retrieve_chunks
 
 faiss = pytest.importorskip("faiss")
 
@@ -47,11 +47,34 @@ def test_top_k_larger_than_index_skips_missing_positions():
     assert results[0].source == "doc0.pdf"
 
 
-@pytest.mark.parametrize("bad_k", [0, -1])
-def test_non_positive_top_k_raises(bad_k):
+@pytest.mark.parametrize("bad_k", [0, -1, MAX_TOP_K + 1, 1000])
+def test_out_of_range_top_k_raises(bad_k):
     index = make_index(UNIT_VECTORS)
-    with pytest.raises(ValueError, match="top_k"):
+    with pytest.raises(ValueError, match=f"between 1 and {MAX_TOP_K}"):
         retrieve_chunks(index, make_metadata(4), query([1, 0, 0]), top_k=bad_k)
+
+
+def test_max_top_k_is_50():
+    assert MAX_TOP_K == 50
+
+
+@pytest.mark.parametrize("k", [1, 2, 3, 5, 10, MAX_TOP_K])
+def test_in_range_top_k_matches_brute_force_ranking(k):
+    """Within 1..MAX_TOP_K the results are exactly the true top-k by inner product."""
+    rng = np.random.default_rng(0)
+    vectors = rng.normal(size=(120, 16)).astype("float32")
+    vectors /= np.linalg.norm(vectors, axis=1, keepdims=True)
+    q = rng.normal(size=(1, 16)).astype("float32")
+    q /= np.linalg.norm(q)
+
+    expected_order = np.argsort(-(vectors @ q[0]))[:k]
+    expected_scores = (vectors @ q[0])[expected_order]
+
+    results = retrieve_chunks(make_index(vectors), make_metadata(120), q, top_k=k)
+
+    assert len(results) == k
+    assert [r.page for r in results] == [int(i) + 1 for i in expected_order]
+    assert [r.score for r in results] == pytest.approx(expected_scores.tolist(), abs=1e-5)
 
 
 def test_metadata_shorter_than_index_raises_clear_error():

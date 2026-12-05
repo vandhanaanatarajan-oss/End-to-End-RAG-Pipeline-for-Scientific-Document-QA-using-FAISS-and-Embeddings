@@ -30,6 +30,7 @@ It is designed around the topics covered in the notes, including:
  │   ├── query.py
  │   ├── rag.py
  │   ├── retrieval.py
+ │   ├── schemas.py
  │   └── utils.py
  ├── data/
  │   └── notes/
@@ -152,6 +153,10 @@ Example request:
   "top_k": 5
 }
 ```
+
+`top_k` must be between 1 and 50 (`MAX_TOP_K` in `app/retrieval.py`). Values outside
+that range are rejected with HTTP 422 by the API, raise `ValueError` in
+`retrieve_chunks`, and an out-of-range `TOP_K` environment variable fails at startup.
 
 ## Run the Streamlit UI
 
