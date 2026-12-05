@@ -23,11 +23,14 @@ It is designed around the topics covered in the notes, including:
 ```text
  diffusion_notes_rag_project/
  ├── app/
+ │   ├── __init__.py
  │   ├── api.py
  │   ├── config.py
  │   ├── ingest.py
  │   ├── query.py
  │   ├── rag.py
+ │   ├── retrieval.py
+ │   ├── schemas.py
  │   └── utils.py
  ├── data/
  │   └── notes/
@@ -97,7 +100,7 @@ The API key is optional. Without it, the project still performs retrieval.
 From the project root:
 
 ```bash
-python app/ingest.py
+python -m app.ingest
 ```
 
 Expected output:
@@ -108,10 +111,27 @@ Saved index to storage/faiss_index.bin
 Saved metadata to storage/metadata.pkl
 ```
 
+## Run the tests
+
+```bash
+pip install -r requirements-dev.txt
+pytest
+```
+
+## Retrieval evaluation (work in progress)
+
+A page-level gold set for measuring Recall@K and MRR lives in `evaluation/gold/`.
+All labels are currently **drafts awaiting human review**; see
+`evaluation/gold/README.md`. Check the dataset with:
+
+```bash
+python -m evaluation.gold validate
+```
+
 ## Run the CLI version
 
 ```bash
-python app/query.py
+python -m app.query
 ```
 
 Suggested questions:
@@ -143,6 +163,10 @@ Example request:
   "top_k": 5
 }
 ```
+
+`top_k` must be between 1 and 50 (`MAX_TOP_K` in `app/retrieval.py`). Values outside
+that range are rejected with HTTP 422 by the API, raise `ValueError` in
+`retrieve_chunks`, and an out-of-range `TOP_K` environment variable fails at startup.
 
 ## Run the Streamlit UI
 

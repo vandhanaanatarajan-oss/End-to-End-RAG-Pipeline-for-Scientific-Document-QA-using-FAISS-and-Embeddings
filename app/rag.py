@@ -1,24 +1,13 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
 from typing import Dict, List
 
 import faiss
-import numpy as np
-from openai import OpenAI
 from sentence_transformers import SentenceTransformer
 
 from app.config import EMBEDDING_MODEL, FAISS_INDEX_PATH, METADATA_PATH, OPENAI_API_KEY, OPENAI_MODEL, TOP_K
+from app.retrieval import RetrievalResult, retrieve_chunks
 from app.utils import load_pickle
-
-
-@dataclass
-class RetrievalResult:
-    score: float
-    source: str
-    page: int
-    chunk_id: int
-    text: str
 
 
 class DiffusionNotesRAG:
@@ -32,24 +21,7 @@ class DiffusionNotesRAG:
             [question], convert_to_numpy=True, normalize_embeddings=True
         ).astype("float32")
 
-        scores, indices = self.index.search(question_embedding, top_k)
-        results: List[RetrievalResult] = []
-
-        for idx, score in zip(indices[0], scores[0]):
-            if idx == -1:
-                continue
-            item = self.metadata[idx]
-            results.append(
-                RetrievalResult(
-                    score=float(score),
-                    source=item["source"],
-                    page=int(item["page"]),
-                    chunk_id=int(item["chunk_id"]),
-                    text=item["text"],
-                )
-            )
-
-        return results
+        return retrieve_chunks(self.index, self.metadata, question_embedding, top_k)
 
     def build_prompt(self, question: str, chunks: List[RetrievalResult]) -> str:
         context = "\n\n".join(
@@ -80,6 +52,8 @@ Answer:
                 "OPENAI_API_KEY is not set. Retrieval worked successfully, so review the retrieved chunks below "
                 "or add an API key to enable generated answers."
             )
+
+        from openai import OpenAI  # imported lazily so retrieval works without it
 
         client = OpenAI(api_key=OPENAI_API_KEY)
         response = client.chat.completions.create(
